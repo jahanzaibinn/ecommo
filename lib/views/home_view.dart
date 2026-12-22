@@ -21,15 +21,17 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       endDrawer: const CartDrawer(),
-      body: Column(
-        children: <Widget>[
-          Builder(
-            builder: (BuildContext navContext) => ReshaNavbar(
-              onCartTap: () => Scaffold.of(navContext).openEndDrawer(),
+      body: SelectionArea(
+        child: Column(
+          children: <Widget>[
+            Builder(
+              builder: (BuildContext navContext) => ReshaNavbar(
+                onCartTap: () => Scaffold.of(navContext).openEndDrawer(),
+              ),
             ),
-          ),
-          const Expanded(child: _HomeBody()),
-        ],
+            const Expanded(child: _HomeBody()),
+          ],
+        ),
       ),
     );
   }
@@ -109,10 +111,7 @@ class _HomeBody extends StatelessWidget {
             SliverToBoxAdapter(
               child: _Centered(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: _ErrorPanel(
-                  message: error,
-                  onRetry: controller.reload,
-                ),
+                child: _ErrorPanel(message: error, onRetry: controller.reload),
               ),
             ),
           if (loading)
@@ -132,10 +131,7 @@ class _HomeBody extends StatelessWidget {
             )
           else
             SliverLayoutBuilder(
-              builder: (
-                BuildContext context,
-                SliverConstraints constraints,
-              ) {
+              builder: (BuildContext context, SliverConstraints constraints) {
                 final double width = constraints.crossAxisExtent;
                 // 1 column on phones, 2-3 on tablets, 4-5 on desktops.
                 final double maxExtent = width < 500
@@ -150,24 +146,22 @@ class _HomeBody extends StatelessWidget {
                       crossAxisSpacing: 16,
                       mainAxisExtent: 416,
                     ),
-                    delegate: SliverChildBuilderDelegate(
-                      (BuildContext context, int index) {
-                        final ProductModel product = visible[index];
-                        return ProductCard(
-                          key: ValueKey<String>(product.id),
-                          product: product,
-                          lineSlug: controller.lineById(product.lineId)?.slug,
-                        );
-                      },
-                      childCount: visible.length,
-                    ),
+                    delegate: SliverChildBuilderDelegate((
+                      BuildContext context,
+                      int index,
+                    ) {
+                      final ProductModel product = visible[index];
+                      return ProductCard(
+                        key: ValueKey<String>(product.id),
+                        product: product,
+                        lineSlug: controller.lineById(product.lineId)?.slug,
+                      );
+                    }, childCount: visible.length),
                   ),
                 );
               },
             ),
-          SliverToBoxAdapter(
-            child: _Footer(modeLabel: controller.modeLabel),
-          ),
+          SliverToBoxAdapter(child: _Footer(modeLabel: controller.modeLabel)),
         ],
       );
     });
@@ -175,10 +169,7 @@ class _HomeBody extends StatelessWidget {
 }
 
 class _Centered extends StatelessWidget {
-  const _Centered({
-    required this.child,
-    this.padding = EdgeInsets.zero,
-  });
+  const _Centered({required this.child, this.padding = EdgeInsets.zero});
 
   final Widget child;
   final EdgeInsets padding;
@@ -293,9 +284,7 @@ class _ErrorPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.dangerSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.danger.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: <Widget>[
@@ -388,7 +377,9 @@ class _EmptyState extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  hasFilters ? Icons.search_off_rounded : Icons.inventory_2_outlined,
+                  hasFilters
+                      ? Icons.search_off_rounded
+                      : Icons.inventory_2_outlined,
                   size: 28,
                   color: AppColors.bambooDark,
                 ),

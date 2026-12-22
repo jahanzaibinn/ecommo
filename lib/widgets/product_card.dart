@@ -1,11 +1,13 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:get/get.dart';
 
 import '../controllers/cart_controller.dart';
 import '../core/app_theme.dart';
 import '../core/format.dart';
 import '../core/line_style.dart';
+import '../core/open_new_tab.dart';
 import '../core/ui_helpers.dart';
 import '../models/product_model.dart';
 import '../routes/app_pages.dart';
@@ -17,14 +19,25 @@ import 'resha_image.dart';
 /// ellipsised lines and the image takes the remaining space. Raw SKU codes
 /// and "Best for" stay off the card; they live on the detail page.
 class ProductCard extends StatelessWidget {
-  const ProductCard({
-    super.key,
-    required this.product,
-    required this.lineSlug,
-  });
+  const ProductCard({super.key, required this.product, required this.lineSlug});
 
   final ProductModel product;
   final String? lineSlug;
+
+  /// Opens the product page. Ctrl+click (Cmd+click on Mac) on the web opens
+  /// the same page in a new browser tab.
+  void _openProduct() {
+    final String route = AppRoutes.product(product.id);
+    final bool newTab =
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    if (newTab) {
+      final Uri base = Uri.base;
+      final String page = '${base.scheme}://${base.authority}${base.path}';
+      if (openInNewTab('$page#$route')) return;
+    }
+    Get.toNamed(route);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +63,7 @@ class ProductCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => Get.toNamed(AppRoutes.product(product.id)),
+          onTap: _openProduct,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -101,7 +114,9 @@ class ProductCard extends StatelessWidget {
                     ],
                     const SizedBox(height: 3),
                     Text(
-                      product.size.isEmpty ? 'Size: —' : 'Size: ${product.size}',
+                      product.size.isEmpty
+                          ? 'Size: —'
+                          : 'Size: ${product.size}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall,

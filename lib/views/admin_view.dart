@@ -52,8 +52,9 @@ List<ProductModel> _sortedProducts(CatalogController catalog) {
 }
 
 List<ProductLineModel> _sortedLines(CatalogController catalog) {
-  final List<ProductLineModel> lines =
-      List<ProductLineModel>.of(catalog.allProductLines);
+  final List<ProductLineModel> lines = List<ProductLineModel>.of(
+    catalog.allProductLines,
+  );
   lines.sort((ProductLineModel a, ProductLineModel b) {
     final int byOrder = a.sortOrder.compareTo(b.sortOrder);
     if (byOrder != 0) return byOrder;
@@ -175,221 +176,229 @@ class AdminView extends GetView<AdminController> {
     final CatalogController catalog = Get.find<CatalogController>();
     final ThemeData theme = Theme.of(context);
 
-    return Scaffold(
-      body: Column(
-        children: <Widget>[
-          const ReshaNavbar(showSearch: false, showBack: true),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 22, 16, 48),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1080),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Text(
-                        'Live admin panel (demo)',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontSize: 26,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Add, edit or delete categories, banners and products. '
-                        'Every open storefront updates at once, with no page '
-                        'refresh.',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 14),
-                      _ModePanel(
-                        modeLabel: catalog.modeLabel,
-                        isRemote: catalog.isRemote,
-                        onOpenStore: () => Get.offAllNamed(AppRoutes.home),
-                      ),
-                      const SizedBox(height: 16),
-                      _SectionCard(
-                        title: 'Categories (Product Lines)',
-                        subtitle:
-                            'Add, rename or delete a product line. Renames '
-                            'show up live in the storefront chips and banner '
-                            'dropdowns.',
-                        action: FilledButton.icon(
-                          onPressed: () =>
-                              _openAddLineDialog(context, catalog, controller),
-                          icon: const Icon(Icons.add_rounded, size: 17),
-                          label: const Text('New category'),
-                        ),
-                        child: Obx(() {
-                          final List<ProductLineModel> lines = _sortedLines(
-                            catalog,
-                          );
-                          if (lines.isEmpty) {
-                            return const _MutedText(
-                              'No categories yet. Tap "New category" to add '
-                              'the first one.',
-                            );
-                          }
-                          final List<Widget> children = <Widget>[];
-                          for (int i = 0; i < lines.length; i++) {
-                            final ProductLineModel line = lines[i];
-                            final int productCount = catalog.products
-                                .where(
-                                  (ProductModel product) =>
-                                      product.lineId == line.id,
-                                )
-                                .length;
-                            final Set<String> otherSlugs = lines
-                                .where(
-                                  (ProductLineModel other) =>
-                                      other.id != line.id,
-                                )
-                                .map((ProductLineModel other) => other.slug)
-                                .toSet();
-                            if (i > 0) children.add(const SizedBox(height: 12));
-                            children.add(
-                              _LineEditorCard(
-                                key: ValueKey<String>(_lineKey(line)),
-                                line: line,
-                                productCount: productCount,
-                                otherSlugs: otherSlugs,
-                                admin: controller,
-                              ),
-                            );
-                          }
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: children,
-                          );
-                        }),
-                      ),
-                      const SizedBox(height: 16),
-                      _SectionCard(
-                        title: 'Banners',
-                        subtitle:
-                            'Hero carousel: title, subtitle, image URL, '
-                            'target line and visibility.',
-                        action: FilledButton.icon(
-                          onPressed: () => _openAddBannerDialog(
-                            context,
-                            catalog,
-                            controller,
+    return SelectionArea(
+      child: Scaffold(
+        body: Column(
+          children: <Widget>[
+            const ReshaNavbar(showSearch: false, showBack: true),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 48),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1080),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Text(
+                          'Live admin panel (demo)',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 26,
                           ),
-                          icon: const Icon(Icons.add_rounded, size: 17),
-                          label: const Text('New banner'),
                         ),
-                        child: Obx(() {
-                          final List<BannerModel> list = catalog.banners;
-                          if (list.isEmpty) {
-                            return const _MutedText(
-                              'No banners yet. Tap "New banner" to add one.',
-                            );
-                          }
-                          final List<ProductLineModel> lines =
-                              catalog.allProductLines.toList();
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              for (int i = 0; i < list.length; i++) ...<Widget>[
-                                if (i > 0) const SizedBox(height: 14),
-                                _BannerEditorCard(
-                                  key: ValueKey<String>(
-                                    _bannerKey(list[i]),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Add, edit or delete categories, banners and products. '
+                          'Every open storefront updates at once, with no page '
+                          'refresh.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 14),
+                        _ModePanel(
+                          modeLabel: catalog.modeLabel,
+                          isRemote: catalog.isRemote,
+                          onOpenStore: () => Get.offAllNamed(AppRoutes.home),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionCard(
+                          title: 'Rename vendor',
+                          subtitle:
+                              'Changes vendor_name on every product that uses '
+                              'the old name.',
+                          child: _VendorRenameCard(admin: controller),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionCard(
+                          title: 'Banners',
+                          subtitle:
+                              'Hero carousel: title, subtitle, image URL, '
+                              'target line and visibility.',
+                          action: FilledButton.icon(
+                            onPressed: () => _openAddBannerDialog(
+                              context,
+                              catalog,
+                              controller,
+                            ),
+                            icon: const Icon(Icons.add_rounded, size: 17),
+                            label: const Text('New banner'),
+                          ),
+                          child: Obx(() {
+                            final List<BannerModel> list = catalog.banners;
+                            if (list.isEmpty) {
+                              return const _MutedText(
+                                'No banners yet. Tap "New banner" to add one.',
+                              );
+                            }
+                            final List<ProductLineModel> lines = catalog
+                                .allProductLines
+                                .toList();
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                for (
+                                  int i = 0;
+                                  i < list.length;
+                                  i++
+                                ) ...<Widget>[
+                                  if (i > 0) const SizedBox(height: 14),
+                                  _BannerEditorCard(
+                                    key: ValueKey<String>(_bannerKey(list[i])),
+                                    banner: list[i],
+                                    lines: lines,
+                                    admin: controller,
                                   ),
-                                  banner: list[i],
-                                  lines: lines,
+                                ],
+                              ],
+                            );
+                          }),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionCard(
+                          title: 'Categories (Product Lines)',
+                          subtitle:
+                              'Add, rename or delete a product line. Renames '
+                              'show up live in the storefront chips and banner '
+                              'dropdowns.',
+                          action: FilledButton.icon(
+                            onPressed: () => _openAddLineDialog(
+                              context,
+                              catalog,
+                              controller,
+                            ),
+                            icon: const Icon(Icons.add_rounded, size: 17),
+                            label: const Text('New category'),
+                          ),
+                          child: Obx(() {
+                            final List<ProductLineModel> lines = _sortedLines(
+                              catalog,
+                            );
+                            if (lines.isEmpty) {
+                              return const _MutedText(
+                                'No categories yet. Tap "New category" to add '
+                                'the first one.',
+                              );
+                            }
+                            final List<Widget> children = <Widget>[];
+                            for (int i = 0; i < lines.length; i++) {
+                              final ProductLineModel line = lines[i];
+                              final int productCount = catalog.products
+                                  .where(
+                                    (ProductModel product) =>
+                                        product.lineId == line.id,
+                                  )
+                                  .length;
+                              final Set<String> otherSlugs = lines
+                                  .where(
+                                    (ProductLineModel other) =>
+                                        other.id != line.id,
+                                  )
+                                  .map((ProductLineModel other) => other.slug)
+                                  .toSet();
+                              if (i > 0) {
+                                children.add(const SizedBox(height: 12));
+                              }
+                              children.add(
+                                _LineEditorCard(
+                                  key: ValueKey<String>(_lineKey(line)),
+                                  line: line,
+                                  productCount: productCount,
+                                  otherSlugs: otherSlugs,
                                   admin: controller,
                                 ),
-                              ],
-                            ],
-                          );
-                        }),
-                      ),
-                      const SizedBox(height: 16),
-                      _SectionCard(
-                        title: 'Rename vendor',
-                        subtitle:
-                            'Changes vendor_name on every product that uses '
-                            'the old name.',
-                        child: _VendorRenameCard(admin: controller),
-                      ),
-                      const SizedBox(height: 16),
-                      _SectionCard(
-                        title: 'Products',
-                        subtitle:
-                            'Add, edit or delete products. Leave the price '
-                            'empty to show "Price TBD". Leave the SKU empty to '
-                            'auto-generate one.',
-                        action: FilledButton.icon(
-                          onPressed: () => _openAddProductDialog(
-                            context,
-                            catalog,
-                            controller,
-                          ),
-                          icon: const Icon(Icons.add_rounded, size: 17),
-                          label: const Text('New product'),
-                        ),
-                        child: Obx(() {
-                          final List<ProductModel> all = _sortedProducts(
-                            catalog,
-                          );
-                          if (all.isEmpty) {
-                            return const _MutedText(
-                              'No products yet. Tap "New product" to add one.',
+                              );
+                            }
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: children,
                             );
-                          }
-                          final List<Widget> children = <Widget>[];
-                          String? currentLine;
-                          for (final ProductModel product in all) {
-                            if (product.lineId != currentLine) {
-                              currentLine = product.lineId;
+                          }),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionCard(
+                          title: 'Products',
+                          subtitle:
+                              'Add, edit or delete products. Leave the price '
+                              'empty to show "Price TBD". Leave the SKU empty to '
+                              'auto-generate one.',
+                          action: FilledButton.icon(
+                            onPressed: () => _openAddProductDialog(
+                              context,
+                              catalog,
+                              controller,
+                            ),
+                            icon: const Icon(Icons.add_rounded, size: 17),
+                            label: const Text('New product'),
+                          ),
+                          child: Obx(() {
+                            final List<ProductModel> all = _sortedProducts(
+                              catalog,
+                            );
+                            if (all.isEmpty) {
+                              return const _MutedText(
+                                'No products yet. Tap "New product" to add one.',
+                              );
+                            }
+                            final List<Widget> children = <Widget>[];
+                            String? currentLine;
+                            for (final ProductModel product in all) {
+                              if (product.lineId != currentLine) {
+                                currentLine = product.lineId;
+                                children.add(
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      top: children.isEmpty ? 0 : 16,
+                                      bottom: 8,
+                                    ),
+                                    child: Text(
+                                      catalog.lineName(product.lineId),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            color: AppColors.bambooDark,
+                                          ),
+                                    ),
+                                  ),
+                                );
+                              }
                               children.add(
                                 Padding(
-                                  padding: EdgeInsets.only(
-                                    top: children.isEmpty ? 0 : 16,
-                                    bottom: 8,
-                                  ),
-                                  child: Text(
-                                    catalog.lineName(product.lineId),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(
-                                          color: AppColors.bambooDark,
-                                        ),
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: _ProductEditorCard(
+                                    key: ValueKey<String>(_productKey(product)),
+                                    product: product,
+                                    lineSlug: catalog
+                                        .lineById(product.lineId)
+                                        ?.slug,
+                                    admin: controller,
                                   ),
                                 ),
                               );
                             }
-                            children.add(
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _ProductEditorCard(
-                                  key: ValueKey<String>(
-                                    _productKey(product),
-                                  ),
-                                  product: product,
-                                  lineSlug: catalog
-                                      .lineById(product.lineId)
-                                      ?.slug,
-                                  admin: controller,
-                                ),
-                              ),
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: children,
                             );
-                          }
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: children,
-                          );
-                        }),
-                      ),
-                    ],
+                          }),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -605,8 +614,7 @@ class _BannerLineDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool valid =
-        value != null &&
-        lines.any((ProductLineModel line) => line.id == value);
+        value != null && lines.any((ProductLineModel line) => line.id == value);
     return DropdownButtonFormField<String>(
       key: ValueKey<String>(
         'banner-line-${lines.map((ProductLineModel l) => '${l.id}:${l.name}:${l.isActive}').join('|')}',
@@ -664,8 +672,7 @@ class _ProductLineDropdown extends StatelessWidget {
       );
     }
     final bool valid =
-        value != null &&
-        lines.any((ProductLineModel line) => line.id == value);
+        value != null && lines.any((ProductLineModel line) => line.id == value);
     return DropdownButtonFormField<String>(
       key: ValueKey<String>(
         'product-line-${lines.map((ProductLineModel l) => '${l.id}:${l.name}:${l.isActive}').join('|')}',
@@ -755,10 +762,7 @@ class _AddLineDialogState extends State<_AddLineDialog> {
     final String rawSlug = _slug.text.trim().isEmpty
         ? AdminController.slugify(name)
         : AdminController.slugify(_slug.text);
-    final String slug = AdminController.uniqueSlug(
-      rawSlug,
-      widget.takenSlugs,
-    );
+    final String slug = AdminController.uniqueSlug(rawSlug, widget.takenSlugs);
     final String id = AdminController.lineIdFor(slug, widget.takenIds);
     setState(() {
       _saving = true;
@@ -862,7 +866,9 @@ class _AddLineDialogState extends State<_AddLineDialog> {
         ),
         FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: _saving ? _miniSpinner() : const Icon(Icons.add_rounded, size: 17),
+          icon: _saving
+              ? _miniSpinner()
+              : const Icon(Icons.add_rounded, size: 17),
           label: Text(_saving ? 'Adding…' : 'Add category'),
         ),
       ],
@@ -1008,7 +1014,9 @@ class _AddBannerDialogState extends State<_AddBannerDialog> {
         ),
         FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: _saving ? _miniSpinner() : const Icon(Icons.add_rounded, size: 17),
+          icon: _saving
+              ? _miniSpinner()
+              : const Icon(Icons.add_rounded, size: 17),
           label: Text(_saving ? 'Adding…' : 'Add banner'),
         ),
       ],
@@ -1064,8 +1072,8 @@ class _AddProductDialogState extends State<_AddProductDialog> {
       _fail('Enter a product title.');
       return;
     }
-    final List<ProductLineModel> lines =
-        widget.catalog.allProductLines.toList();
+    final List<ProductLineModel> lines = widget.catalog.allProductLines
+        .toList();
     final String lineId = _lineId ?? (lines.isEmpty ? '' : lines.first.id);
     if (lineId.isEmpty) {
       _fail('Add a category first, then add the product to it.');
@@ -1226,7 +1234,9 @@ class _AddProductDialogState extends State<_AddProductDialog> {
         ),
         FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: _saving ? _miniSpinner() : const Icon(Icons.add_rounded, size: 17),
+          icon: _saving
+              ? _miniSpinner()
+              : const Icon(Icons.add_rounded, size: 17),
           label: Text(_saving ? 'Adding…' : 'Add product'),
         ),
       ],
@@ -1306,10 +1316,7 @@ class _LineEditorCardState extends State<_LineEditorCard> {
     final String rawSlug = _slug.text.trim().isEmpty
         ? AdminController.slugify(name)
         : AdminController.slugify(_slug.text);
-    final String slug = AdminController.uniqueSlug(
-      rawSlug,
-      widget.otherSlugs,
-    );
+    final String slug = AdminController.uniqueSlug(rawSlug, widget.otherSlugs);
     setState(() => _saving = true);
     final bool ok = await widget.admin.updateLine(
       id: widget.line.id,
@@ -1410,9 +1417,7 @@ class _LineEditorCardState extends State<_LineEditorCard> {
     );
     final Widget saveButton = FilledButton.icon(
       onPressed: (_saving || _deleting) ? null : _save,
-      icon: _saving
-          ? _miniSpinner()
-          : const Icon(Icons.save_rounded, size: 16),
+      icon: _saving ? _miniSpinner() : const Icon(Icons.save_rounded, size: 16),
       label: Text(_saving ? 'Saving…' : 'Save'),
     );
     final Widget deleteButton = OutlinedButton.icon(
@@ -1668,9 +1673,7 @@ class _BannerEditorCardState extends State<_BannerEditorCard> {
 
     final Widget saveButton = FilledButton.icon(
       onPressed: (_saving || _deleting) ? null : _save,
-      icon: _saving
-          ? _miniSpinner()
-          : const Icon(Icons.save_rounded, size: 16),
+      icon: _saving ? _miniSpinner() : const Icon(Icons.save_rounded, size: 16),
       label: Text(_saving ? 'Saving…' : 'Save'),
     );
 
@@ -1808,7 +1811,10 @@ class _VendorRenameCardState extends State<_VendorRenameCard> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) {
-      showStatusMessage(context, 'Vendor renamed. All product cards updated live.');
+      showStatusMessage(
+        context,
+        'Vendor renamed. All product cards updated live.',
+      );
       _to.clear();
     } else {
       final String error = widget.admin.lastError.value;
@@ -2049,9 +2055,7 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
     );
     final Widget saveButton = FilledButton.icon(
       onPressed: (_saving || _deleting) ? null : _save,
-      icon: _saving
-          ? _miniSpinner()
-          : const Icon(Icons.save_rounded, size: 16),
+      icon: _saving ? _miniSpinner() : const Icon(Icons.save_rounded, size: 16),
       label: Text(_saving ? 'Saving…' : 'Save'),
     );
     final Widget deleteButton = OutlinedButton.icon(

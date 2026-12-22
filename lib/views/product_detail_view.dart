@@ -37,77 +37,78 @@ class _ProductDetailViewState extends State<ProductDetailView> {
     }
     final ThemeData theme = Theme.of(context);
 
-    return Scaffold(
-      body: Column(
-        children: <Widget>[
-          const ReshaNavbar(showSearch: false, showBack: true),
-          Expanded(
-            child: Obx(() {
-              final ProductModel? product = _catalog.productById(id);
-              if (product == null) {
-                if (_catalog.isLoading.value) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.bamboo),
+    return SelectionArea(
+      child: Scaffold(
+        body: Column(
+          children: <Widget>[
+            const ReshaNavbar(showSearch: false, showBack: true),
+            Expanded(
+              child: Obx(() {
+                final ProductModel? product = _catalog.productById(id);
+                if (product == null) {
+                  if (_catalog.isLoading.value) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: AppColors.bamboo),
+                    );
+                  }
+                  return _NotFound(
+                    onBack: () => Get.offAllNamed(AppRoutes.home),
                   );
                 }
-                return _NotFound(
-                  onBack: () => Get.offAllNamed(AppRoutes.home),
+
+                final ProductLineModel? line = _catalog.lineById(
+                  product.lineId,
                 );
-              }
+                final LineStyle style = lineStyleForSlug(line?.slug);
 
-              final ProductLineModel? line =
-                  _catalog.lineById(product.lineId);
-              final LineStyle style = lineStyleForSlug(line?.slug);
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: LayoutBuilder(
+                        builder:
+                            (BuildContext context, BoxConstraints constraints) {
+                              final bool wide = constraints.maxWidth >= 820;
+                              final Widget imagePane = _ImagePane(
+                                product: product,
+                                style: style,
+                              );
+                              final Widget detailsPane = _buildDetails(
+                                context: context,
+                                theme: theme,
+                                product: product,
+                                line: line,
+                                wide: wide,
+                              );
 
-              return SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1100),
-                    child: LayoutBuilder(
-                      builder: (
-                        BuildContext context,
-                        BoxConstraints constraints,
-                      ) {
-                        final bool wide = constraints.maxWidth >= 820;
-                        final Widget imagePane = _ImagePane(
-                          product: product,
-                          style: style,
-                        );
-                        final Widget detailsPane = _buildDetails(
-                          context: context,
-                          theme: theme,
-                          product: product,
-                          line: line,
-                          wide: wide,
-                        );
-
-                        if (wide) {
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Expanded(flex: 5, child: imagePane),
-                              const SizedBox(width: 28),
-                              Expanded(flex: 6, child: detailsPane),
-                            ],
-                          );
-                        }
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            imagePane,
-                            const SizedBox(height: 20),
-                            detailsPane,
-                          ],
-                        );
-                      },
+                              if (wide) {
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Expanded(flex: 5, child: imagePane),
+                                    const SizedBox(width: 28),
+                                    Expanded(flex: 6, child: detailsPane),
+                                  ],
+                                );
+                              }
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  imagePane,
+                                  const SizedBox(height: 20),
+                                  detailsPane,
+                                ],
+                              );
+                            },
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
-          ),
-        ],
+                );
+              }),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -139,7 +140,9 @@ class _ProductDetailViewState extends State<ProductDetailView> {
               background: product.inStock
                   ? const Color(0xFFE6F0EA)
                   : AppColors.dangerSoft,
-              foreground: product.inStock ? AppColors.sageDark : AppColors.danger,
+              foreground: product.inStock
+                  ? AppColors.sageDark
+                  : AppColors.danger,
             ),
             _Tag(
               label: product.sku,
@@ -233,9 +236,8 @@ class _ProductDetailViewState extends State<ProductDetailView> {
             _RoundButton(
               icon: Icons.remove_rounded,
               tooltip: 'Decrease quantity',
-              onTap: () => setState(
-                () => _quantity = _quantity > 1 ? _quantity - 1 : 1,
-              ),
+              onTap: () =>
+                  setState(() => _quantity = _quantity > 1 ? _quantity - 1 : 1),
             ),
             SizedBox(
               width: 40,
@@ -498,9 +500,8 @@ class _NotFound extends StatelessWidget {
               Text(
                 'Product not found',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontSize: 19,
-                ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontSize: 19),
               ),
               const SizedBox(height: 6),
               const Text(
