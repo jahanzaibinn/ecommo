@@ -1900,6 +1900,7 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
   late final TextEditingController _price;
   late final TextEditingController _size;
   late final TextEditingController _description;
+  late final TextEditingController _imageUrl;
   bool _inStock = true;
   bool _saving = false;
   bool _deleting = false;
@@ -1915,6 +1916,7 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
     );
     _size = TextEditingController(text: product.size);
     _description = TextEditingController(text: product.description);
+    _imageUrl = TextEditingController(text: product.imageUrl);
     _inStock = product.inStock;
   }
 
@@ -1925,6 +1927,7 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
     _price.dispose();
     _size.dispose();
     _description.dispose();
+    _imageUrl.dispose();
     super.dispose();
   }
 
@@ -1957,7 +1960,7 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
       size: _size.text,
       description: _description.text,
       inStock: _inStock,
-      imageUrl: widget.product.imageUrl,
+      imageUrl: _imageUrl.text,
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -2046,6 +2049,13 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
       decoration: const InputDecoration(
         labelText: 'Description',
         hintText: 'Short text shown on the product card',
+      ),
+    );
+    final Widget imageField = TextField(
+      controller: _imageUrl,
+      decoration: const InputDecoration(
+        labelText: 'Image URL or asset path',
+        hintText: 'https://... or assets/images/...',
       ),
     );
     final Widget stockRow = _ToggleRow(
@@ -2144,6 +2154,8 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
                       ],
                     ),
                     const SizedBox(height: 10),
+                    imageField,
+                    const SizedBox(height: 10),
                     Row(
                       children: <Widget>[
                         Expanded(
@@ -2173,6 +2185,8 @@ class _ProductEditorCardState extends State<_ProductEditorCard> {
                   sizeField,
                   const SizedBox(height: 8),
                   descriptionField,
+                  const SizedBox(height: 8),
+                  imageField,
                   const SizedBox(height: 4),
                   Align(alignment: Alignment.centerLeft, child: stockRow),
                   const SizedBox(height: 10),
