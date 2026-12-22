@@ -6,6 +6,7 @@ import '../controllers/cart_controller.dart';
 import '../controllers/catalog_controller.dart';
 import '../core/app_theme.dart';
 import '../routes/app_pages.dart';
+import 'brand_logo.dart';
 
 /// Top bar with the Resha brand, live search, cart badge and admin link.
 ///
@@ -46,10 +47,7 @@ class ReshaNavbar extends StatelessWidget {
               final Widget actions = Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  _CartButton(
-                    cart: cart,
-                    onTap: onCartTap ?? _defaultCartTap,
-                  ),
+                  _CartButton(cart: cart, onTap: onCartTap ?? _defaultCartTap),
                   const SizedBox(width: 6),
                   _AdminButton(onTap: onAdminTap ?? _defaultAdminTap),
                 ],
@@ -114,77 +112,61 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        if (showBack)
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: IconButton(
-              tooltip: 'Back',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: () {
-                final NavigatorState navigator = Navigator.of(context);
-                if (navigator.canPop()) {
-                  navigator.pop();
-                } else {
-                  Get.offAllNamed(AppRoutes.home);
-                }
-              },
+    final CatalogController catalog = Get.find<CatalogController>();
+    return Obx(() {
+      final String name = catalog.siteName.value;
+      final String logo = catalog.logoUrl.value;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (showBack)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: IconButton(
+                tooltip: 'Back',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () {
+                  final NavigatorState navigator = Navigator.of(context);
+                  if (navigator.canPop()) {
+                    navigator.pop();
+                  } else {
+                    Get.offAllNamed(AppRoutes.home);
+                  }
+                },
+              ),
             ),
-          ),
-        Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[AppColors.bamboo, AppColors.bambooDark],
-            ),
-          ),
-          child: const Text(
-            'R',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 20,
-              height: 1,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const Text(
-                'Resha',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 21,
-                  letterSpacing: -0.6,
-                  height: 1.1,
-                  color: AppColors.ink,
+          BrandLogo(logoUrl: logo, name: name),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 21,
+                    letterSpacing: -0.6,
+                    height: 1.1,
+                    color: AppColors.ink,
+                  ),
                 ),
-              ),
-              const Text(
-                "Made from what's left behind",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: AppColors.muted),
-              ),
-            ],
+                const Text(
+                  "Made from what's left behind",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 }
 
@@ -235,7 +217,10 @@ class _NavbarSearchState extends State<_NavbarSearch> {
           onChanged: widget.catalog.setSearchQuery,
           decoration: InputDecoration(
             hintText: 'Search by title, SKU or "best for"…',
-            prefixIcon: const Icon(Icons.search_rounded, color: AppColors.muted),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColors.muted,
+            ),
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
@@ -327,9 +312,7 @@ class _AdminButton extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(999),
-          side: BorderSide(
-            color: active ? AppColors.ink : AppColors.outline,
-          ),
+          side: BorderSide(color: active ? AppColors.ink : AppColors.outline),
         ),
         child: InkWell(
           onTap: onTap,

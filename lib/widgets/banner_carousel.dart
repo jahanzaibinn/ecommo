@@ -78,7 +78,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.banners.isEmpty) return const _EmptyBanner();
+    if (widget.banners.isEmpty) {
+      return _EmptyBanner(brandName: widget.lineNameOf(null));
+    }
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
@@ -275,7 +277,9 @@ class _BannerSlide extends StatelessWidget {
 }
 
 class _EmptyBanner extends StatelessWidget {
-  const _EmptyBanner();
+  const _EmptyBanner({required this.brandName});
+
+  final String brandName;
 
   @override
   Widget build(BuildContext context) {
@@ -290,22 +294,22 @@ class _EmptyBanner extends StatelessWidget {
           colors: <Color>[AppColors.bagasse, AppColors.bagasseLight],
         ),
       ),
-      child: const Column(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            "Resha — Made from what's left behind",
+            "$brandName — Made from what's left behind",
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
           ),
-          SizedBox(height: 6),
-          Text(
+          const SizedBox(height: 6),
+          const Text(
             'No active banner right now. Turn one on in the admin panel.',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

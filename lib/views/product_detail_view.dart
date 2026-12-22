@@ -131,7 +131,7 @@ class _ProductDetailViewState extends State<ProductDetailView> {
           runSpacing: 8,
           children: <Widget>[
             _Tag(
-              label: '${line?.name ?? 'Resha'} line',
+              label: '${line?.name ?? _catalog.siteName.value} line',
               background: AppColors.bagasseLight,
               foreground: AppColors.bambooDark,
             ),
@@ -224,7 +224,7 @@ class _ProductDetailViewState extends State<ProductDetailView> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Price will be confirmed by Resha after you order.',
+              'Price will be confirmed by ${_catalog.siteName.value} after you order.',
               style: theme.textTheme.bodySmall,
             ),
           ),

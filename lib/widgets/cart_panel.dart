@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/cart_controller.dart';
+import '../controllers/catalog_controller.dart';
 import '../core/app_theme.dart';
 import '../core/format.dart';
 import '../core/line_style.dart';
@@ -30,6 +31,7 @@ class CartPanel extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
 
     return Obx(() {
+      final String brand = Get.find<CatalogController>().siteName.value;
       final List<CartLine> lines = cart.lines;
       if (lines.isEmpty) {
         return Center(
@@ -90,8 +92,8 @@ class CartPanel extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 allTbd
-                    ? 'All items show "Price TBD". Resha will confirm the price after you order.'
-                    : '${cart.tbdUnitCount} item(s) show "Price TBD" and are not in the subtotal. Resha will confirm those prices after you order.',
+                    ? 'All items show "Price TBD". $brand will confirm the price after you order.'
+                    : '${cart.tbdUnitCount} item(s) show "Price TBD" and are not in the subtotal. $brand will confirm those prices after you order.',
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -148,6 +150,7 @@ Future<void> _showOrderDialog(
   final int tbdUnits = cart.tbdUnitCount;
   final int suffix = DateTime.now().millisecondsSinceEpoch % 1000000;
   final String orderId = 'RSH-${suffix.toString().padLeft(6, '0')}';
+  final String brand = Get.find<CatalogController>().siteName.value;
 
   final bool? confirmed = await showDialog<bool>(
     context: context,
@@ -163,13 +166,11 @@ Future<void> _showOrderDialog(
             const SizedBox(height: 8),
             Text('Items: $itemCount'),
             const SizedBox(height: 4),
-            Text(
-              'Subtotal: ${allTbd ? Money.tbd : Money.format(subtotal)}',
-            ),
+            Text('Subtotal: ${allTbd ? Money.tbd : Money.format(subtotal)}'),
             if (hasTbd && !allTbd) ...<Widget>[
               const SizedBox(height: 8),
               Text(
-                'Plus $tbdUnits unit(s) with Price TBD. Resha will confirm those prices.',
+                'Plus $tbdUnits unit(s) with Price TBD. $brand will confirm those prices.',
               ),
             ],
             const SizedBox(height: 12),

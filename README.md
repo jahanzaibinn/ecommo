@@ -28,6 +28,10 @@ updates with **no page refresh**.
 - **Cart drawer + cart page (`/cart`)**: add/remove, quantity, live subtotal
   (items with `Price TBD` are listed separately), mock "Place Order" dialog.
 - **Admin panel (`/admin`)**:
+  - **Site name & logo**: change the brand name (for example `Resha` to
+    `Ecora`) and upload a logo from your computer (PNG, JPG or WebP). Big
+    images are shrunk to 256 px on upload and scaled to fit the navbar. A
+    logo URL or asset path works too. The browser tab title follows the name.
   - **Categories (Product Lines)**: add a category (name, auto-generated slug,
     sort order, active toggle), edit/rename it live, delete it (with a warning
     when products are still assigned to it).
@@ -37,7 +41,8 @@ updates with **no page refresh**.
   - **Rename vendor**: change `vendor_name` on all products that use the old name.
   - **Products**: add a product (title, live category dropdown, vendor, optional
     price, size, description, image, in stock, optional auto SKU), edit title,
-    vendor, price, size, description and stock, delete with a confirmation.
+    vendor, price, size, description, image URL and stock, delete with a
+    confirmation.
   Every add, edit and delete goes to Supabase and streams back to the storefront.
 - **Works without keys**: if `SUPABASE_URL` and `SUPABASE_ANON_KEY` are not set,
   the app runs on an in-memory demo catalog (same 3 lines, 18 products, 3 banners)
@@ -63,6 +68,7 @@ assets/images/
   products/                     bb-cup-01.jpg, bb-tmb-l.jpg, bb-cut-01.jpg, bb-try-01.jpg, bb-box-l.jpg
 supabase/schema.sql             fresh install: tables, demo rules, realtime, seed for 3 lines / 18 products / 3 banners
 supabase/migration_admin_crud.sql  safe update for live data: description column, insert/delete rules, keeps rows
+supabase/migration_branding.sql    safe update for live data: adds site_settings table (site name + logo)
 .github/workflows/deploy.yml    free GitHub Pages deploy
 ```
 
@@ -90,6 +96,7 @@ dependencies:
     sdk: flutter
   get: ^4.7.3
   supabase_flutter: ^2.18.5
+  web: ^1.1.2
 
 flutter:
   uses-material-design: true
@@ -116,8 +123,10 @@ imports `package:flutter/material.dart` and starts with
 3. Open **SQL Editor → New query**, paste all of `supabase/schema.sql`, click
    **Run**. It creates the tables, demo rules, realtime publication and seed data.
    Re-run it any time to reset the demo data.
-   **Already have data?** Run `supabase/migration_admin_crud.sql` instead. It adds
-   the `description` column, adds `INSERT`/`DELETE` rules and keeps your rows.
+   **Already have data?** Run `supabase/migration_admin_crud.sql` and
+   `supabase/migration_branding.sql` instead. They add the `description`
+   column, `INSERT`/`DELETE` rules and the `site_settings` table, and keep
+   your rows.
 4. Copy your keys from **Project Settings → API Keys** (or **Data API** in older
    dashboards): the **Project URL** and the **anon / publishable** key.
    Never use the `service_role` / secret key in the app.

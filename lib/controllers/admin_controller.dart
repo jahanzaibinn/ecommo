@@ -68,8 +68,7 @@ class AdminController extends GetxController {
 
   /// Picks a short SKU when the admin leaves the SKU field empty.
   String _generateSku() {
-    final String stamp = DateTime.now()
-        .millisecondsSinceEpoch
+    final String stamp = DateTime.now().millisecondsSinceEpoch
         .toRadixString(36)
         .toUpperCase();
     final String tail = stamp.length >= 6
@@ -216,10 +215,12 @@ class AdminController extends GetxController {
       lastError.value = 'Price is too large.';
       return false;
     }
-    final String cleanVendor =
-        vendorName.trim().isEmpty ? 'Resha' : vendorName.trim();
-    final String cleanSku =
-        sku.trim().isEmpty ? _generateSku() : sku.trim().toUpperCase();
+    final String cleanVendor = vendorName.trim().isEmpty
+        ? 'Resha'
+        : vendorName.trim();
+    final String cleanSku = sku.trim().isEmpty
+        ? _generateSku()
+        : sku.trim().toUpperCase();
     return _run(
       () => _backend.createProduct(
         title: cleanTitle,
@@ -315,13 +316,32 @@ class AdminController extends GetxController {
     return _run(() => _backend.deleteProductLine(id));
   }
 
+  // ---- Site settings -------------------------------------------
+
+  /// Saves the site name and logo shown on the storefront.
+  Future<bool> saveSettings({
+    required String siteName,
+    required String logoUrl,
+  }) async {
+    final String cleanName = siteName.trim();
+    if (cleanName.isEmpty) {
+      lastError.value = 'Site name cannot be empty.';
+      return false;
+    }
+    if (cleanName.length > 40) {
+      lastError.value = 'Site name is too long. Use 40 characters or fewer.';
+      return false;
+    }
+    return _run(
+      () =>
+          _backend.updateSettings(siteName: cleanName, logoUrl: logoUrl.trim()),
+    );
+  }
+
   // ---- Vendor --------------------------------------------------
 
   /// Renames a vendor on every product that uses the old name.
-  Future<bool> renameVendor({
-    required String from,
-    required String to,
-  }) async {
+  Future<bool> renameVendor({required String from, required String to}) async {
     final String oldName = from.trim();
     final String newName = to.trim();
     if (oldName.isEmpty || newName.isEmpty) {
@@ -346,8 +366,7 @@ class AdminController extends GetxController {
       await action();
       return true;
     } catch (_) {
-      lastError.value =
-          'Action failed. Check your connection, Supabase keys and table rules.';
+      lastError.value = 'Action failed. Check your connection, Supabase keys and table rules.';
       return false;
     } finally {
       isSaving.value = false;

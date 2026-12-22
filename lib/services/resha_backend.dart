@@ -1,6 +1,7 @@
 import '../models/banner_model.dart';
 import '../models/product_line_model.dart';
 import '../models/product_model.dart';
+import '../models/site_settings_model.dart';
 
 /// Backend contract for Resha.
 ///
@@ -21,6 +22,17 @@ abstract class ReshaBackend {
 
   /// Live list of banners.
   Stream<List<BannerModel>> watchBanners();
+
+  /// Live site name and logo (one settings row).
+  Stream<SiteSettingsModel> watchSettings();
+
+  // ---- Site settings -------------------------------------------
+
+  /// Saves the site name and logo. Adds the settings row if it is missing.
+  Future<void> updateSettings({
+    required String siteName,
+    required String logoUrl,
+  });
 
   // ---- Banners -------------------------------------------------
 

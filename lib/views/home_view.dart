@@ -127,6 +127,7 @@ class _HomeBody extends StatelessWidget {
                 hasError: error.isNotEmpty,
                 onClear: controller.clearFilters,
                 onRetry: controller.reload,
+                siteName: controller.siteName.value,
               ),
             )
           else
@@ -161,7 +162,12 @@ class _HomeBody extends StatelessWidget {
                 );
               },
             ),
-          SliverToBoxAdapter(child: _Footer(modeLabel: controller.modeLabel)),
+          SliverToBoxAdapter(
+            child: _Footer(
+              modeLabel: controller.modeLabel,
+              siteName: controller.siteName.value,
+            ),
+          ),
         ],
       );
     });
@@ -342,12 +348,14 @@ class _EmptyState extends StatelessWidget {
     required this.hasError,
     required this.onClear,
     required this.onRetry,
+    required this.siteName,
   });
 
   final bool hasFilters;
   final bool hasError;
   final VoidCallback onClear;
   final VoidCallback onRetry;
+  final String siteName;
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +367,8 @@ class _EmptyState extends StatelessWidget {
         ? 'Try a different search word, or clear the filter to see all products.'
         : (hasError
               ? 'Check your Supabase URL, anon key and table rules, then retry.'
-              : 'Run the seed script in supabase/schema.sql to add the Resha catalog.');
+              : 'Run the seed script in supabase/schema.sql to add the '
+                    '$siteName catalog.');
 
     return Center(
       child: Padding(
@@ -418,9 +427,10 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.modeLabel});
+  const _Footer({required this.modeLabel, required this.siteName});
 
   final String modeLabel;
+  final String siteName;
 
   @override
   Widget build(BuildContext context) {
@@ -428,7 +438,7 @@ class _Footer extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 26),
       child: Center(
         child: Text(
-          "Resha · Made from what's left behind · Demo prices in PKR · Data source: $modeLabel",
+          "$siteName · Made from what's left behind · Demo prices in PKR · Data source: $modeLabel",
           textAlign: TextAlign.center,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,

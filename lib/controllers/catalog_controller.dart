@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import '../models/banner_model.dart';
 import '../models/product_line_model.dart';
 import '../models/product_model.dart';
+import '../models/site_settings_model.dart';
+import '../core/page_title.dart';
 import '../services/resha_backend.dart';
 
 /// Holds the live catalog: product lines, products and banners.
@@ -40,6 +42,13 @@ class CatalogController extends GetxController {
 
   /// Error text shown when a stream fails. Empty when all is well.
   final RxString errorMessage = ''.obs;
+
+  /// Brand name shown in the navbar, footer and helper text.
+  final RxString siteName = SiteSettingsModel.defaultSiteName.obs;
+
+  /// Logo image source: https URL, asset path or `data:` URL. Empty means
+  /// "show the default letter badge".
+  final RxString logoUrl = ''.obs;
 
   final List<StreamSubscription<dynamic>> _subscriptions =
       <StreamSubscription<dynamic>>[];
@@ -91,9 +100,7 @@ class CatalogController extends GetxController {
                 ..sort((ProductLineModel a, ProductLineModel b) {
                   final int byOrder = a.sortOrder.compareTo(b.sortOrder);
                   if (byOrder != 0) return byOrder;
-                  return a.name.toLowerCase().compareTo(
-                    b.name.toLowerCase(),
-                  );
+                  return a.name.toLowerCase().compareTo(b.name.toLowerCase());
                 });
           allProductLines.assignAll(allSorted);
           final List<ProductLineModel> active = allSorted
@@ -135,12 +142,34 @@ class CatalogController extends GetxController {
         cancelOnError: false,
       ),
     );
+
+    _subscriptions.add(
+      _backend.watchSettings().listen(
+        (SiteSettingsModel settings) {
+          if (runId != _runId) return;
+          final String cleanName = settings.siteName.trim();
+          siteName.value = cleanName.isEmpty
+              ? SiteSettingsModel.defaultSiteName
+              : cleanName;
+          logoUrl.value = settings.logoUrl.trim();
+          setPageTitle("${siteName.value} — Made from what's left behind");
+        },
+        // The settings table is optional for old databases. Keep the
+        // default name and logo when it is missing.
+        onError: (Object _) {},
+        cancelOnError: false,
+      ),
+    );
   }
 
   void _markLoaded(int runId, String key) {
     if (runId != _runId) return;
     _loadedStreams.add(key);
-    isLoading.value = _loadedStreams.length < 3;
+    isLoading.value = !(_loadedStreams.containsAll(<String>[
+      'lines',
+      'products',
+      'banners',
+    ]));
   }
 
   void _handleError(int runId, String key, String label) {
@@ -165,8 +194,9 @@ class CatalogController extends GetxController {
   List<ProductModel> get visibleProducts {
     final String query = searchQuery.value.trim().toLowerCase();
     final String? lineId = selectedLineId.value;
-    final Set<String> activeLineIds =
-        productLines.map((ProductLineModel line) => line.id).toSet();
+    final Set<String> activeLineIds = productLines
+        .map((ProductLineModel line) => line.id)
+        .toSet();
 
     final List<ProductModel> result = products.where((ProductModel product) {
       if (!activeLineIds.contains(product.lineId)) return false;
@@ -181,8 +211,9 @@ class CatalogController extends GetxController {
       for (final ProductLineModel line in productLines) line.id: line.sortOrder,
     };
     result.sort((ProductModel a, ProductModel b) {
-      final int byLine = (lineOrder[a.lineId] ?? 999)
-          .compareTo(lineOrder[b.lineId] ?? 999);
+      final int byLine = (lineOrder[a.lineId] ?? 999).compareTo(
+        lineOrder[b.lineId] ?? 999,
+      );
       if (byLine != 0) return byLine;
       return a.title.compareTo(b.title);
     });
@@ -210,20 +241,21 @@ class CatalogController extends GetxController {
   }
 
   String lineName(String? id) {
-    if (id == null) return 'Resha';
+    if (id == null) return siteName.value;
     for (final ProductLineModel line in allProductLines) {
       if (line.id == id) return line.name;
     }
     for (final ProductLineModel line in productLines) {
       if (line.id == id) return line.name;
     }
-    return 'Resha';
+    return siteName.value;
   }
 
   /// Number of active products in a line. Pass null for all products.
   int countForLine(String? lineId) {
-    final Set<String> activeLineIds =
-        productLines.map((ProductLineModel line) => line.id).toSet();
+    final Set<String> activeLineIds = productLines
+        .map((ProductLineModel line) => line.id)
+        .toSet();
     return products
         .where(
           (ProductModel product) =>
@@ -238,8 +270,9 @@ class CatalogController extends GetxController {
   /// Unknown or inactive lines fall back to "All". The search text is cleared
   /// so the selected line is always visible.
   void selectLine(String? lineId) {
-    selectedLineId.value =
-        (lineId != null && lineById(lineId) != null) ? lineId : null;
+    selectedLineId.value = (lineId != null && lineById(lineId) != null)
+        ? lineId
+        : null;
     if (searchQuery.value.isNotEmpty) {
       searchQuery.value = '';
     }

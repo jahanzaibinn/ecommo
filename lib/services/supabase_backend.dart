@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/banner_model.dart';
 import '../models/product_line_model.dart';
 import '../models/product_model.dart';
+import '../models/site_settings_model.dart';
 import 'resha_backend.dart';
 
 /// Live backend on Supabase (Postgres + Realtime).
@@ -20,10 +21,11 @@ class SupabaseReshaBackend implements ReshaBackend {
 
   /// Picks a short unique text id. Example: `banner-m4k2p9x1a7q`.
   String _newId(String prefix) {
-    final String time =
-        DateTime.now().microsecondsSinceEpoch.toRadixString(36);
-    final String noise =
-        _random.nextInt(46656).toRadixString(36).padLeft(3, '0');
+    final String time = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final String noise = _random
+        .nextInt(46656)
+        .toRadixString(36)
+        .padLeft(3, '0');
     return '$prefix-$time$noise';
   }
 
@@ -69,6 +71,34 @@ class SupabaseReshaBackend implements ReshaBackend {
         );
   }
 
+  @override
+  Stream<SiteSettingsModel> watchSettings() {
+    return _client
+        .from('site_settings')
+        .stream(primaryKey: const <String>['id'])
+        .map((List<Map<String, dynamic>> rows) {
+          if (rows.isEmpty) return const SiteSettingsModel();
+          for (final Map<String, dynamic> row in rows) {
+            if (row['id'] == SiteSettingsModel.defaultId) {
+              return SiteSettingsModel.fromJson(row);
+            }
+          }
+          return SiteSettingsModel.fromJson(rows.first);
+        });
+  }
+
+  @override
+  Future<void> updateSettings({
+    required String siteName,
+    required String logoUrl,
+  }) async {
+    await _client.from('site_settings').upsert(<String, dynamic>{
+      'id': SiteSettingsModel.defaultId,
+      'site_name': siteName,
+      'logo_url': logoUrl,
+    });
+  }
+
   // ---- Banners -------------------------------------------------
 
   @override
@@ -80,13 +110,16 @@ class SupabaseReshaBackend implements ReshaBackend {
     String? targetLineId,
     required bool isActive,
   }) async {
-    await _client.from('banners').update(<String, dynamic>{
-      'title': title,
-      'subtitle': subtitle,
-      'image_url': imageUrl,
-      'target_line_id': targetLineId,
-      'is_active': isActive,
-    }).eq('id', id);
+    await _client
+        .from('banners')
+        .update(<String, dynamic>{
+          'title': title,
+          'subtitle': subtitle,
+          'image_url': imageUrl,
+          'target_line_id': targetLineId,
+          'is_active': isActive,
+        })
+        .eq('id', id);
   }
 
   @override
@@ -204,12 +237,15 @@ class SupabaseReshaBackend implements ReshaBackend {
     required int sortOrder,
     required bool isActive,
   }) async {
-    await _client.from('product_lines').update(<String, dynamic>{
-      'name': name,
-      'slug': slug,
-      'sort_order': sortOrder,
-      'is_active': isActive,
-    }).eq('id', id);
+    await _client
+        .from('product_lines')
+        .update(<String, dynamic>{
+          'name': name,
+          'slug': slug,
+          'sort_order': sortOrder,
+          'is_active': isActive,
+        })
+        .eq('id', id);
   }
 
   @override
@@ -217,10 +253,8 @@ class SupabaseReshaBackend implements ReshaBackend {
     // Banners keep working: their line link is cleared.
     await _client
         .from('banners')
-        .update(<String, dynamic>{'target_line_id': null}).eq(
-          'target_line_id',
-          id,
-        );
+        .update(<String, dynamic>{'target_line_id': null})
+        .eq('target_line_id', id);
     // Products of this line are removed with it.
     await _client.from('products').delete().eq('line_id', id);
     await _client.from('product_lines').delete().eq('id', id);
@@ -232,6 +266,7 @@ class SupabaseReshaBackend implements ReshaBackend {
   Future<void> renameVendor({required String from, required String to}) async {
     await _client
         .from('products')
-        .update(<String, dynamic>{'vendor_name': to}).eq('vendor_name', from);
+        .update(<String, dynamic>{'vendor_name': to})
+        .eq('vendor_name', from);
   }
 }

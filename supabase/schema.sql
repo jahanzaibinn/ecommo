@@ -2,9 +2,10 @@
 -- Resha prototype: schema, demo access rules, realtime, seed data
 -- Run once in Supabase: Dashboard -> SQL Editor -> New query -> Run
 --
--- WARNING: This file drops and recreates the three tables, so it
+-- WARNING: This file drops and recreates the tables, so it
 -- RESETS the demo data. To keep your current rows, run
--- supabase/migration_admin_crud.sql instead.
+-- supabase/migration_admin_crud.sql and supabase/migration_branding.sql
+-- instead.
 -- ============================================================
 
 -- 1) Tables ---------------------------------------------------
@@ -12,6 +13,7 @@
 drop table if exists public.products;
 drop table if exists public.banners;
 drop table if exists public.product_lines;
+drop table if exists public.site_settings;
 
 create table public.product_lines (
   id text primary key,
@@ -44,6 +46,14 @@ create table public.banners (
   is_active boolean not null default true
 );
 
+-- One row (id = 'default'): brand name and logo for the storefront.
+create table public.site_settings (
+  id text primary key,
+  site_name text not null default 'Resha',
+  logo_url text not null default '',   -- https URL, asset path or data:image/... from an upload
+  updated_at timestamptz not null default now()
+);
+
 -- 2) Demo access rules (prototype only) ----------------------
 -- The storefront reads with the public anon key. The /admin demo
 -- panel also writes with the anon key. Anyone with the anon key
@@ -53,6 +63,7 @@ create table public.banners (
 alter table public.product_lines enable row level security;
 alter table public.products enable row level security;
 alter table public.banners enable row level security;
+alter table public.site_settings enable row level security;
 
 create policy "demo read product_lines"
   on public.product_lines for select to anon, authenticated using (true);
@@ -81,10 +92,18 @@ create policy "demo update banners"
 create policy "demo delete banners"
   on public.banners for delete to anon, authenticated using (true);
 
+create policy "demo read site_settings"
+  on public.site_settings for select to anon, authenticated using (true);
+create policy "demo insert site_settings"
+  on public.site_settings for insert to anon, authenticated with check (true);
+create policy "demo update site_settings"
+  on public.site_settings for update to anon, authenticated using (true) with check (true);
+
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.product_lines to anon, authenticated;
 grant select, insert, update, delete on public.products to anon, authenticated;
 grant select, insert, update, delete on public.banners to anon, authenticated;
+grant select, insert, update on public.site_settings to anon, authenticated;
 
 -- 3) Realtime -------------------------------------------------
 -- Realtime sends every INSERT, UPDATE and DELETE to open apps.
@@ -101,6 +120,10 @@ begin
   end;
   begin
     alter publication supabase_realtime add table public.banners;
+  exception when others then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.site_settings;
   exception when others then null;
   end;
 end $$;
@@ -166,7 +189,15 @@ on conflict (id) do update set
   image_url = excluded.image_url,
   in_stock = excluded.in_stock;
 
--- 7) Check ----------------------------------------------------
+-- 7) Seed: site settings (site name + logo) -----------------
+insert into public.site_settings (id, site_name, logo_url) values
+  ('default', 'Resha', '')
+on conflict (id) do update set
+  site_name = excluded.site_name,
+  logo_url = excluded.logo_url;
+
+-- 8) Check ----------------------------------------------------
 -- select count(*) from public.product_lines;  -- 3
 -- select count(*) from public.products;       -- 18
 -- select count(*) from public.banners;        -- 3
+-- select * from public.site_settings;

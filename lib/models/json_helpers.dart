@@ -38,7 +38,11 @@ bool readBool(Object? value, {bool fallback = false}) {
   if (value is bool) return value;
   if (value is num) return value != 0;
   final String text = (value?.toString() ?? '').trim().toLowerCase();
-  if (text == 'true' || text == 't' || text == '1' || text == 'yes') return true;
-  if (text == 'false' || text == 'f' || text == '0' || text == 'no') return false;
+  if (text == 'true' || text == 't' || text == '1' || text == 'yes') {
+    return true;
+  }
+  if (text == 'false' || text == 'f' || text == '0' || text == 'no') {
+    return false;
+  }
   return fallback;
 }

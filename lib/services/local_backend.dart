@@ -4,6 +4,7 @@ import 'dart:math';
 import '../models/banner_model.dart';
 import '../models/product_line_model.dart';
 import '../models/product_model.dart';
+import '../models/site_settings_model.dart';
 import 'resha_backend.dart';
 import 'seed_data.dart';
 
@@ -13,13 +14,14 @@ import 'seed_data.dart';
 /// is the same in both modes. Changes are lost on page refresh.
 class LocalReshaBackend implements ReshaBackend {
   LocalReshaBackend()
-      : _productLines = SeedData.lines(),
-        _products = SeedData.products(),
-        _banners = SeedData.banners();
+    : _productLines = SeedData.lines(),
+      _products = SeedData.products(),
+      _banners = SeedData.banners();
 
   List<ProductLineModel> _productLines;
   List<ProductModel> _products;
   List<BannerModel> _banners;
+  SiteSettingsModel _settings = const SiteSettingsModel();
 
   static final Random _random = Random();
 
@@ -29,12 +31,15 @@ class LocalReshaBackend implements ReshaBackend {
       StreamController<List<ProductModel>>.broadcast();
   final StreamController<List<BannerModel>> _bannersController =
       StreamController<List<BannerModel>>.broadcast();
+  final StreamController<SiteSettingsModel> _settingsController =
+      StreamController<SiteSettingsModel>.broadcast();
 
   String _newId(String prefix) {
-    final String time =
-        DateTime.now().microsecondsSinceEpoch.toRadixString(36);
-    final String noise =
-        _random.nextInt(46656).toRadixString(36).padLeft(3, '0');
+    final String time = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final String noise = _random
+        .nextInt(46656)
+        .toRadixString(36)
+        .padLeft(3, '0');
     return '$prefix-$time$noise';
   }
 
@@ -60,6 +65,23 @@ class LocalReshaBackend implements ReshaBackend {
   Stream<List<BannerModel>> watchBanners() async* {
     yield List<BannerModel>.unmodifiable(_banners);
     yield* _bannersController.stream;
+  }
+
+  @override
+  Stream<SiteSettingsModel> watchSettings() async* {
+    yield _settings;
+    yield* _settingsController.stream;
+  }
+
+  @override
+  Future<void> updateSettings({
+    required String siteName,
+    required String logoUrl,
+  }) async {
+    _settings = _settings.copyWith(siteName: siteName, logoUrl: logoUrl);
+    if (!_settingsController.isClosed) {
+      _settingsController.add(_settings);
+    }
   }
 
   // ---- Banners -------------------------------------------------
@@ -111,9 +133,7 @@ class LocalReshaBackend implements ReshaBackend {
 
   @override
   Future<void> deleteBanner(String id) async {
-    _banners = _banners
-        .where((BannerModel banner) => banner.id != id)
-        .toList();
+    _banners = _banners.where((BannerModel banner) => banner.id != id).toList();
     _emitBanners();
   }
 

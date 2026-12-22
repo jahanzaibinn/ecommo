@@ -7,11 +7,13 @@ import '../controllers/catalog_controller.dart';
 import '../core/app_theme.dart';
 import '../core/format.dart';
 import '../core/line_style.dart';
+import '../core/logo_upload.dart';
 import '../core/ui_helpers.dart';
 import '../models/banner_model.dart';
 import '../models/product_line_model.dart';
 import '../models/product_model.dart';
 import '../routes/app_pages.dart';
+import '../widgets/brand_logo.dart';
 import '../widgets/navbar.dart';
 import '../widgets/resha_image.dart';
 
@@ -208,6 +210,18 @@ class AdminView extends GetView<AdminController> {
                           modeLabel: catalog.modeLabel,
                           isRemote: catalog.isRemote,
                           onOpenStore: () => Get.offAllNamed(AppRoutes.home),
+                        ),
+                        const SizedBox(height: 16),
+                        _SectionCard(
+                          title: 'Site name & logo',
+                          subtitle:
+                              'Brand name in the navbar, browser tab and help '
+                              'text. Upload a logo from your computer or paste '
+                              'an image link. Big logos shrink to fit.',
+                          child: _BrandingCard(
+                            admin: controller,
+                            catalog: catalog,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         _SectionCard(
@@ -1037,7 +1051,7 @@ class _AddProductDialog extends StatefulWidget {
 
 class _AddProductDialogState extends State<_AddProductDialog> {
   final TextEditingController _title = TextEditingController();
-  final TextEditingController _vendor = TextEditingController(text: 'Resha');
+  late final TextEditingController _vendor;
   final TextEditingController _price = TextEditingController();
   final TextEditingController _size = TextEditingController();
   final TextEditingController _description = TextEditingController();
@@ -1047,6 +1061,12 @@ class _AddProductDialogState extends State<_AddProductDialog> {
   bool _inStock = true;
   bool _saving = false;
   String _error = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _vendor = TextEditingController(text: widget.catalog.siteName.value);
+  }
 
   @override
   void dispose() {
@@ -1780,6 +1800,200 @@ class _BannerEditorCardState extends State<_BannerEditorCard> {
   }
 }
 
+/// Edits the brand name and logo. The logo can be uploaded from the
+/// computer (web); big images are shrunk to fit before they are saved.
+class _BrandingCard extends StatefulWidget {
+  const _BrandingCard({required this.admin, required this.catalog});
+
+  final AdminController admin;
+  final CatalogController catalog;
+
+  @override
+  State<_BrandingCard> createState() => _BrandingCardState();
+}
+
+class _BrandingCardState extends State<_BrandingCard> {
+  late final TextEditingController _name;
+  late final TextEditingController _logoUrl;
+  bool _saving = false;
+  bool _picking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.catalog.siteName.value);
+    _logoUrl = TextEditingController(text: widget.catalog.logoUrl.value);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _logoUrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickLogo() async {
+    if (_picking || _saving) return;
+    setState(() => _picking = true);
+    try {
+      final String? dataUrl = await pickLogoDataUrl();
+      if (!mounted) return;
+      if (dataUrl == null) {
+        setState(() => _picking = false);
+        return;
+      }
+      setState(() {
+        _logoUrl.text = dataUrl;
+        _picking = false;
+      });
+      showStatusMessage(context, 'Logo ready. Tap Save to apply it.');
+    } on FormatException {
+      if (!mounted) return;
+      setState(() => _picking = false);
+      showStatusMessage(
+        context,
+        'Could not read that image. Use a PNG, JPG or WebP file.',
+        isError: true,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _picking = false);
+      showStatusMessage(
+        context,
+        'Could not read that image. Use a PNG, JPG or WebP file.',
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving || _picking) return;
+    final String name = _name.text.trim();
+    if (name.isEmpty) {
+      showStatusMessage(context, 'Enter a site name.', isError: true);
+      return;
+    }
+    setState(() => _saving = true);
+    final bool ok = await widget.admin.saveSettings(
+      siteName: name,
+      logoUrl: _logoUrl.text,
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) {
+      showStatusMessage(
+        context,
+        'Site name and logo saved. Storefront updated live.',
+      );
+    } else {
+      final String error = widget.admin.lastError.value;
+      showStatusMessage(
+        context,
+        error.isEmpty
+            ? 'Could not save the branding. Run '
+                  'supabase/migration_branding.sql once, then try again.'
+            : '$error Run supabase/migration_branding.sql once, then try '
+                  'again.',
+        isError: true,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget nameField = TextField(
+      controller: _name,
+      textCapitalization: TextCapitalization.words,
+      maxLength: 40,
+      decoration: const InputDecoration(
+        labelText: 'Site name',
+        hintText: 'For example: Ecora',
+        counterText: '',
+      ),
+      onChanged: (_) => setState(() {}),
+    );
+    final Widget logoField = TextField(
+      controller: _logoUrl,
+      decoration: const InputDecoration(
+        labelText: 'Logo URL or asset path (optional)',
+        hintText: 'Upload below, or paste https://... or assets/images/...',
+      ),
+    );
+    final Widget preview = Container(
+      constraints: const BoxConstraints(minHeight: 64, minWidth: 64),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: ListenableBuilder(
+        listenable: Listenable.merge(<Listenable>[_logoUrl, _name]),
+        builder: (BuildContext context, Widget? child) {
+          return BrandLogo(
+            logoUrl: _logoUrl.text,
+            name: _name.text,
+            height: 48,
+            maxWidth: 160,
+          );
+        },
+      ),
+    );
+    final Widget uploadButton = OutlinedButton.icon(
+      onPressed: (_picking || _saving) ? null : _pickLogo,
+      icon: _picking
+          ? _miniSpinner(color: AppColors.bambooDark)
+          : const Icon(Icons.upload_rounded, size: 17),
+      label: Text(_picking ? 'Reading…' : 'Upload logo'),
+    );
+    final Widget saveButton = FilledButton.icon(
+      onPressed: (_picking || _saving) ? null : _save,
+      icon: _saving ? _miniSpinner() : const Icon(Icons.save_rounded, size: 16),
+      label: Text(_saving ? 'Saving…' : 'Save branding'),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            preview,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  nameField,
+                  const SizedBox(height: 8),
+                  logoField,
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (supportsLogoUpload)
+          const _MutedText(
+            'Pick any PNG, JPG or WebP file. Big pictures are shrunk to '
+            '256 px and scaled to fit the navbar automatically.',
+          )
+        else
+          const _MutedText(
+            'Logo upload works in the web app. Paste a logo URL or asset '
+            'path here instead.',
+          ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: <Widget>[if (supportsLogoUpload) uploadButton, saveButton],
+        ),
+      ],
+    );
+  }
+}
+
 class _VendorRenameCard extends StatefulWidget {
   const _VendorRenameCard({required this.admin});
 
@@ -1790,7 +2004,9 @@ class _VendorRenameCard extends StatefulWidget {
 }
 
 class _VendorRenameCardState extends State<_VendorRenameCard> {
-  final TextEditingController _from = TextEditingController(text: 'Resha');
+  final TextEditingController _from = TextEditingController(
+    text: Get.find<CatalogController>().siteName.value,
+  );
   final TextEditingController _to = TextEditingController();
   bool _saving = false;
 
