@@ -19,15 +19,26 @@ updates with **no page refresh**.
 - **Home (`/`)**: navbar with brand + tagline, live search (title, SKU, "best for"),
   cart badge, auto-rotating live banner carousel, product line chips (`All`,
   `Bamboo`, `Sugarcane Bagasse`, `Textile Leftovers`), responsive product grid
-  (1 column phone, 2–3 tablet, 4–5 desktop) with SKU pill, title, size,
-  "Best for" tag, live vendor badge, price (`Price TBD` when null) and Add to Cart.
-- **Product detail (`/product/:id`)**: big image, line, SKU, stock status, size,
-  "Best for", vendor badge, live price, quantity selector, Add to Cart.
+  (1 column phone, 2–3 tablet, 4–5 desktop) with product image, title, clean
+  description (max 2 lines), size, live vendor badge, price (`Price TBD` when
+  null) and Add to Cart. Raw SKU codes and "Best for" do not show on the cards.
+- **Product detail (`/product/:id`)**: big image, line, SKU, stock status,
+  description, size, optional "Best for", vendor badge, live price, quantity
+  selector, Add to Cart.
 - **Cart drawer + cart page (`/cart`)**: add/remove, quantity, live subtotal
   (items with `Price TBD` are listed separately), mock "Place Order" dialog.
-- **Admin panel (`/admin`)**: edit banner title/subtitle/image URL/target line/
-  active state, rename a vendor on all products, edit product title, vendor,
-  price and stock. Every save goes to Supabase and streams back to the storefront.
+- **Admin panel (`/admin`)**:
+  - **Categories (Product Lines)**: add a category (name, auto-generated slug,
+    sort order, active toggle), edit/rename it live, delete it (with a warning
+    when products are still assigned to it).
+  - **Banners**: add a banner, edit title/subtitle/image URL/target line/active,
+    delete with a confirmation. The "Button filters to line" dropdown reads live
+    from `product_lines` and includes "None (shows all products)".
+  - **Rename vendor**: change `vendor_name` on all products that use the old name.
+  - **Products**: add a product (title, live category dropdown, vendor, optional
+    price, size, description, image, in stock, optional auto SKU), edit title,
+    vendor, price, size, description and stock, delete with a confirmation.
+  Every add, edit and delete goes to Supabase and streams back to the storefront.
 - **Works without keys**: if `SUPABASE_URL` and `SUPABASE_ANON_KEY` are not set,
   the app runs on an in-memory demo catalog (same 3 lines, 18 products, 3 banners)
   with the same live stream behaviour. The admin panel shows which mode is active.
@@ -50,7 +61,8 @@ lib/
 assets/images/
   banners/                      banner-bamboo.jpg, banner-bagasse.jpg, banner-textile.jpg
   products/                     bb-cup-01.jpg, bb-tmb-l.jpg, bb-cut-01.jpg, bb-try-01.jpg, bb-box-l.jpg
-supabase/schema.sql             tables, demo rules, realtime, seed for 3 lines / 18 products / 3 banners
+supabase/schema.sql             fresh install: tables, demo rules, realtime, seed for 3 lines / 18 products / 3 banners
+supabase/migration_admin_crud.sql  safe update for live data: description column, insert/delete rules, keeps rows
 .github/workflows/deploy.yml    free GitHub Pages deploy
 ```
 
@@ -104,6 +116,8 @@ imports `package:flutter/material.dart` and starts with
 3. Open **SQL Editor → New query**, paste all of `supabase/schema.sql`, click
    **Run**. It creates the tables, demo rules, realtime publication and seed data.
    Re-run it any time to reset the demo data.
+   **Already have data?** Run `supabase/migration_admin_crud.sql` instead. It adds
+   the `description` column, adds `INSERT`/`DELETE` rules and keeps your rows.
 4. Copy your keys from **Project Settings → API Keys** (or **Data API** in older
    dashboards): the **Project URL** and the **anon / publishable** key.
    Never use the `service_role` / secret key in the app.
@@ -115,7 +129,8 @@ imports `package:flutter/material.dart` and starts with
 **`product_lines`**: `id` (text PK), `name`, `slug`, `sort_order` (int), `is_active` (bool)
 
 **`products`**: `id` (text PK), `sku` (unique), `line_id` (→ `product_lines.id`),
-`vendor_name` (default `'Resha'`), `title`, `size`, `best_for`, `price`
+`vendor_name` (default `'Resha'`), `title`, `size`, `description` (clean card
+text, default `''`), `best_for` (optional detail on the detail page), `price`
 (numeric, nullable → `Price TBD`), `image_url`, `in_stock` (bool)
 
 **`banners`**: `id` (text PK), `title`, `subtitle`, `image_url`,
@@ -127,16 +142,17 @@ The app uses the anon/publishable key only. The SQL script enables Row Level
 Security and adds, for `anon` and `authenticated`:
 
 - `SELECT` on all three tables → storefront can read.
-- `UPDATE` on all three tables → the `/admin` demo panel can save edits.
+- `INSERT`, `UPDATE` and `DELETE` on all three tables → the `/admin` demo panel
+  can add, save and delete categories, banners and products.
 
 Realtime is enabled by adding the three tables to the `supabase_realtime`
 publication (the SQL script does this). Without it, `.stream()` loads once but
 will not receive changes.
 
 > **Security note:** this is a classroom prototype. Anyone with the anon key and
-> the URL can update rows while these rules are active. For a real shop, add
-> Supabase Auth, remove the `demo update ...` rules, and add an `UPDATE` policy
-> for signed-in admin users only. Also lock down `INSERT`/`DELETE` as needed.
+> the URL can add, update or delete rows while these rules are active. For a
+> real shop, add Supabase Auth, remove the `demo insert/update/delete ...` rules,
+> and add write policies for signed-in admin users only.
 
 ### Optional: images in Supabase Storage
 

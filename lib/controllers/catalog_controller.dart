@@ -19,6 +19,10 @@ class CatalogController extends GetxController {
   /// Active product lines, sorted by `sort_order`.
   final RxList<ProductLineModel> productLines = <ProductLineModel>[].obs;
 
+  /// Every product line from the database, including inactive ones.
+  /// The admin panel reads this list, so new categories appear at once.
+  final RxList<ProductLineModel> allProductLines = <ProductLineModel>[].obs;
+
   /// All products from the database.
   final RxList<ProductModel> products = <ProductModel>[].obs;
 
@@ -82,12 +86,19 @@ class CatalogController extends GetxController {
       _backend.watchProductLines().listen(
         (List<ProductLineModel> lines) {
           if (runId != _runId) return;
-          final List<ProductLineModel> active =
-              lines.where((ProductLineModel line) => line.isActive).toList()
-                ..sort(
-                  (ProductLineModel a, ProductLineModel b) =>
-                      a.sortOrder.compareTo(b.sortOrder),
-                );
+          final List<ProductLineModel> allSorted =
+              List<ProductLineModel>.of(lines)
+                ..sort((ProductLineModel a, ProductLineModel b) {
+                  final int byOrder = a.sortOrder.compareTo(b.sortOrder);
+                  if (byOrder != 0) return byOrder;
+                  return a.name.toLowerCase().compareTo(
+                    b.name.toLowerCase(),
+                  );
+                });
+          allProductLines.assignAll(allSorted);
+          final List<ProductLineModel> active = allSorted
+              .where((ProductLineModel line) => line.isActive)
+              .toList();
           productLines.assignAll(active);
           final String? selected = selectedLineId.value;
           if (selected != null &&
@@ -198,7 +209,16 @@ class CatalogController extends GetxController {
     return null;
   }
 
-  String lineName(String? id) => lineById(id)?.name ?? 'Resha';
+  String lineName(String? id) {
+    if (id == null) return 'Resha';
+    for (final ProductLineModel line in allProductLines) {
+      if (line.id == id) return line.name;
+    }
+    for (final ProductLineModel line in productLines) {
+      if (line.id == id) return line.name;
+    }
+    return 'Resha';
+  }
 
   /// Number of active products in a line. Pass null for all products.
   int countForLine(String? lineId) {

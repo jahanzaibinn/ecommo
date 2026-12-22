@@ -148,7 +148,7 @@ class _HomeBody extends StatelessWidget {
                       maxCrossAxisExtent: maxExtent,
                       mainAxisSpacing: 16,
                       crossAxisSpacing: 16,
-                      mainAxisExtent: 390,
+                      mainAxisExtent: 416,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (BuildContext context, int index) {

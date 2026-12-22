@@ -156,18 +156,27 @@ class _ProductDetailViewState extends State<ProductDetailView> {
             fontSize: wide ? 30 : 24,
           ),
         ),
+        if (product.description.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(
+            product.description,
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+          ),
+        ],
         const SizedBox(height: 12),
         _InfoRow(
           icon: Icons.straighten_rounded,
           label: 'Size',
           value: product.size.isEmpty ? 'Not set' : product.size,
         ),
-        const SizedBox(height: 6),
-        _InfoRow(
-          icon: Icons.favorite_border_rounded,
-          label: 'Best for',
-          value: product.bestFor.isEmpty ? 'Everyday use' : product.bestFor,
-        ),
+        if (product.bestFor.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          _InfoRow(
+            icon: Icons.favorite_border_rounded,
+            label: 'Best for',
+            value: product.bestFor,
+          ),
+        ],
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

@@ -14,7 +14,8 @@ import 'resha_image.dart';
 /// Product card for the home grid.
 ///
 /// The card height is fixed by the grid, so the text area uses short,
-/// ellipsised lines and the image takes the remaining space.
+/// ellipsised lines and the image takes the remaining space. Raw SKU codes
+/// and "Best for" stay off the card; they live on the detail page.
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
@@ -64,15 +65,6 @@ class ProductCard extends StatelessWidget {
                       accent: style.accent,
                       label: product.title,
                     ),
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: _Pill(
-                        text: product.sku,
-                        background: Colors.white.withValues(alpha: 0.92),
-                        foreground: AppColors.ink,
-                      ),
-                    ),
                     if (!product.inStock)
                       const Positioned(
                         top: 8,
@@ -98,22 +90,21 @@ class ProductCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
                     ),
+                    if (product.description.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 3),
+                      Text(
+                        product.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
                     const SizedBox(height: 3),
                     Text(
                       product.size.isEmpty ? 'Size: —' : 'Size: ${product.size}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Best for: ${product.bestFor.isEmpty ? 'Everyday use' : product.bestFor}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.sageDark,
-                        fontWeight: FontWeight.w600,
-                      ),
                     ),
                     const SizedBox(height: 7),
                     Row(
@@ -166,28 +157,34 @@ class ProductCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     SizedBox(
                       height: 38,
-                      child: FilledButton.icon(
-                        onPressed: product.inStock
-                            ? () {
-                                cart.add(product.id);
-                                showStatusMessage(
-                                  context,
-                                  'Added "${product.title}" to cart',
-                                );
-                              }
-                            : null,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          textStyle: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: product.inStock
+                              ? () {
+                                  cart.add(product.id);
+                                  showStatusMessage(
+                                    context,
+                                    'Added "${product.title}" to cart',
+                                  );
+                                }
+                              : null,
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            textStyle: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                        icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
-                        label: Text(
-                          product.inStock ? 'Add to Cart' : 'Unavailable',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          icon: const Icon(
+                            Icons.add_shopping_cart_rounded,
+                            size: 16,
+                          ),
+                          label: Text(
+                            product.inStock ? 'Add to Cart' : 'Unavailable',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ),

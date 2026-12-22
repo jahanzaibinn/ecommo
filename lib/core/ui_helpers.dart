@@ -9,7 +9,18 @@ void showStatusMessage(
   String message, {
   bool isError = false,
 }) {
-  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  showMessengerMessage(ScaffoldMessenger.of(context), message, isError: isError);
+}
+
+/// Shows a status message with a messenger captured before an async call.
+///
+/// Use this after a delete or an add, because the card or dialog that started
+/// the action may already be closed when the backend answers.
+void showMessengerMessage(
+  ScaffoldMessengerState messenger,
+  String message, {
+  bool isError = false,
+}) {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
