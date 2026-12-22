@@ -1,5 +1,5 @@
 -- ============================================================
--- Resha: site name and logo (safe migration)
+-- Resha: site name, slogan and logo (safe migration)
 -- Run once in Supabase: Dashboard -> SQL Editor -> New query -> Run
 --
 -- This script is safe on a live database:
@@ -16,9 +16,14 @@
 create table if not exists public.site_settings (
   id text primary key,
   site_name text not null default 'Resha',
+  slogan text not null default 'Made from what''s left behind',
   logo_url text not null default '',   -- https URL, asset path or data:image/... from an upload
   updated_at timestamptz not null default now()
 );
+
+-- Add the slogan column when the table already exists from an older run.
+alter table public.site_settings
+  add column if not exists slogan text not null default 'Made from what''s left behind';
 
 -- Keep updated_at current on every change.
 create or replace function public.touch_site_settings()
@@ -57,8 +62,8 @@ grant select, insert, update on public.site_settings to anon, authenticated;
 
 -- 3) Default row ---------------------------------------------
 -- Keeps your current brand ("Resha") until you change it in /admin.
-insert into public.site_settings (id, site_name, logo_url)
-values ('default', 'Resha', '')
+insert into public.site_settings (id, site_name, slogan, logo_url)
+values ('default', 'Resha', 'Made from what''s left behind', '')
 on conflict (id) do nothing;
 
 -- 4) Realtime ------------------------------------------------

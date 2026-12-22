@@ -28,9 +28,10 @@ abstract class ReshaBackend {
 
   // ---- Site settings -------------------------------------------
 
-  /// Saves the site name and logo. Adds the settings row if it is missing.
+  /// Saves the site name, slogan and logo. Adds the settings row if missing.
   Future<void> updateSettings({
     required String siteName,
+    required String slogan,
     required String logoUrl,
   });
 

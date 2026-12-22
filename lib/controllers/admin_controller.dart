@@ -318,9 +318,10 @@ class AdminController extends GetxController {
 
   // ---- Site settings -------------------------------------------
 
-  /// Saves the site name and logo shown on the storefront.
+  /// Saves the site name, slogan and logo shown on the storefront.
   Future<bool> saveSettings({
     required String siteName,
+    required String slogan,
     required String logoUrl,
   }) async {
     final String cleanName = siteName.trim();
@@ -332,9 +333,21 @@ class AdminController extends GetxController {
       lastError.value = 'Site name is too long. Use 40 characters or fewer.';
       return false;
     }
+    final String cleanSlogan = slogan.trim();
+    if (cleanSlogan.isEmpty) {
+      lastError.value = 'Slogan cannot be empty.';
+      return false;
+    }
+    if (cleanSlogan.length > 80) {
+      lastError.value = 'Slogan is too long. Use 80 characters or fewer.';
+      return false;
+    }
     return _run(
-      () =>
-          _backend.updateSettings(siteName: cleanName, logoUrl: logoUrl.trim()),
+      () => _backend.updateSettings(
+        siteName: cleanName,
+        slogan: cleanSlogan,
+        logoUrl: logoUrl.trim(),
+      ),
     );
   }
 

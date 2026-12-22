@@ -46,6 +46,9 @@ class CatalogController extends GetxController {
   /// Brand name shown in the navbar, footer and helper text.
   final RxString siteName = SiteSettingsModel.defaultSiteName.obs;
 
+  /// Slogan shown under the site name in the navbar and footer.
+  final RxString slogan = SiteSettingsModel.defaultSlogan.obs;
+
   /// Logo image source: https URL, asset path or `data:` URL. Empty means
   /// "show the default letter badge".
   final RxString logoUrl = ''.obs;
@@ -151,8 +154,12 @@ class CatalogController extends GetxController {
           siteName.value = cleanName.isEmpty
               ? SiteSettingsModel.defaultSiteName
               : cleanName;
+          final String cleanSlogan = settings.slogan.trim();
+          slogan.value = cleanSlogan.isEmpty
+              ? SiteSettingsModel.defaultSlogan
+              : cleanSlogan;
           logoUrl.value = settings.logoUrl.trim();
-          setPageTitle("${siteName.value} — Made from what's left behind");
+          setPageTitle('${siteName.value} — ${slogan.value}');
         },
         // The settings table is optional for old databases. Keep the
         // default name and logo when it is missing.

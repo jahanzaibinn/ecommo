@@ -115,6 +115,7 @@ class _Brand extends StatelessWidget {
     final CatalogController catalog = Get.find<CatalogController>();
     return Obx(() {
       final String name = catalog.siteName.value;
+      final String slogan = catalog.slogan.value;
       final String logo = catalog.logoUrl.value;
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -155,11 +156,11 @@ class _Brand extends StatelessWidget {
                     color: AppColors.ink,
                   ),
                 ),
-                const Text(
-                  "Made from what's left behind",
+                Text(
+                  slogan,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
                 ),
               ],
             ),

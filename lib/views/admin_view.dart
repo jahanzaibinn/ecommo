@@ -213,11 +213,11 @@ class AdminView extends GetView<AdminController> {
                         ),
                         const SizedBox(height: 16),
                         _SectionCard(
-                          title: 'Site name & logo',
+                          title: 'Site name, slogan & logo',
                           subtitle:
-                              'Brand name in the navbar, browser tab and help '
-                              'text. Upload a logo from your computer or paste '
-                              'an image link. Big logos shrink to fit.',
+                              'Brand name and slogan in the navbar, browser '
+                              'tab and footer. Upload a logo from your computer '
+                              'or paste an image link. Big logos shrink to fit.',
                           child: _BrandingCard(
                             admin: controller,
                             catalog: catalog,
@@ -1814,6 +1814,7 @@ class _BrandingCard extends StatefulWidget {
 
 class _BrandingCardState extends State<_BrandingCard> {
   late final TextEditingController _name;
+  late final TextEditingController _slogan;
   late final TextEditingController _logoUrl;
   bool _saving = false;
   bool _picking = false;
@@ -1822,12 +1823,14 @@ class _BrandingCardState extends State<_BrandingCard> {
   void initState() {
     super.initState();
     _name = TextEditingController(text: widget.catalog.siteName.value);
+    _slogan = TextEditingController(text: widget.catalog.slogan.value);
     _logoUrl = TextEditingController(text: widget.catalog.logoUrl.value);
   }
 
   @override
   void dispose() {
     _name.dispose();
+    _slogan.dispose();
     _logoUrl.dispose();
     super.dispose();
   }
@@ -1873,9 +1876,15 @@ class _BrandingCardState extends State<_BrandingCard> {
       showStatusMessage(context, 'Enter a site name.', isError: true);
       return;
     }
+    final String slogan = _slogan.text.trim();
+    if (slogan.isEmpty) {
+      showStatusMessage(context, 'Enter a slogan.', isError: true);
+      return;
+    }
     setState(() => _saving = true);
     final bool ok = await widget.admin.saveSettings(
       siteName: name,
+      slogan: slogan,
       logoUrl: _logoUrl.text,
     );
     if (!mounted) return;
@@ -1883,7 +1892,7 @@ class _BrandingCardState extends State<_BrandingCard> {
     if (ok) {
       showStatusMessage(
         context,
-        'Site name and logo saved. Storefront updated live.',
+        'Site name, slogan and logo saved. Storefront updated live.',
       );
     } else {
       final String error = widget.admin.lastError.value;
@@ -1912,6 +1921,17 @@ class _BrandingCardState extends State<_BrandingCard> {
       ),
       onChanged: (_) => setState(() {}),
     );
+    final Widget sloganField = TextField(
+      controller: _slogan,
+      textCapitalization: TextCapitalization.sentences,
+      maxLength: 80,
+      decoration: const InputDecoration(
+        labelText: 'Slogan',
+        hintText: "For example: Made from what's left behind",
+        counterText: '',
+      ),
+      onChanged: (_) => setState(() {}),
+    );
     final Widget logoField = TextField(
       controller: _logoUrl,
       decoration: const InputDecoration(
@@ -1928,13 +1948,26 @@ class _BrandingCardState extends State<_BrandingCard> {
         border: Border.all(color: AppColors.outline),
       ),
       child: ListenableBuilder(
-        listenable: Listenable.merge(<Listenable>[_logoUrl, _name]),
+        listenable: Listenable.merge(<Listenable>[_logoUrl, _name, _slogan]),
         builder: (BuildContext context, Widget? child) {
-          return BrandLogo(
-            logoUrl: _logoUrl.text,
-            name: _name.text,
-            height: 48,
-            maxWidth: 160,
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              BrandLogo(
+                logoUrl: _logoUrl.text,
+                name: _name.text,
+                height: 48,
+                maxWidth: 160,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _slogan.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+              ),
+            ],
           );
         },
       ),
@@ -1965,6 +1998,8 @@ class _BrandingCardState extends State<_BrandingCard> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   nameField,
+                  const SizedBox(height: 8),
+                  sloganField,
                   const SizedBox(height: 8),
                   logoField,
                 ],

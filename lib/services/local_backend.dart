@@ -76,9 +76,14 @@ class LocalReshaBackend implements ReshaBackend {
   @override
   Future<void> updateSettings({
     required String siteName,
+    required String slogan,
     required String logoUrl,
   }) async {
-    _settings = _settings.copyWith(siteName: siteName, logoUrl: logoUrl);
+    _settings = _settings.copyWith(
+      siteName: siteName,
+      slogan: slogan,
+      logoUrl: logoUrl,
+    );
     if (!_settingsController.isClosed) {
       _settingsController.add(_settings);
     }

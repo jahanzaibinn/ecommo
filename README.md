@@ -68,7 +68,7 @@ assets/images/
   products/                     bb-cup-01.jpg, bb-tmb-l.jpg, bb-cut-01.jpg, bb-try-01.jpg, bb-box-l.jpg
 supabase/schema.sql             fresh install: tables, demo rules, realtime, seed for 3 lines / 18 products / 3 banners
 supabase/migration_admin_crud.sql  safe update for live data: description column, insert/delete rules, keeps rows
-supabase/migration_branding.sql    safe update for live data: adds site_settings table (site name + logo)
+supabase/migration_branding.sql    safe update for live data: adds site_settings table (site name, slogan + logo)
 .github/workflows/deploy.yml    free GitHub Pages deploy
 ```
 

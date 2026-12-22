@@ -14,10 +14,14 @@ class BannerCarousel extends StatefulWidget {
     super.key,
     required this.banners,
     required this.lineNameOf,
+    required this.slogan,
     required this.onShopLine,
   });
 
   final List<BannerModel> banners;
+
+  /// Brand slogan shown on the empty banner.
+  final String slogan;
 
   /// Returns the display name of a product line id.
   final String Function(String? lineId) lineNameOf;
@@ -79,7 +83,10 @@ class _BannerCarouselState extends State<BannerCarousel> {
   @override
   Widget build(BuildContext context) {
     if (widget.banners.isEmpty) {
-      return _EmptyBanner(brandName: widget.lineNameOf(null));
+      return _EmptyBanner(
+        brandName: widget.lineNameOf(null),
+        slogan: widget.slogan,
+      );
     }
 
     return LayoutBuilder(
@@ -277,9 +284,10 @@ class _BannerSlide extends StatelessWidget {
 }
 
 class _EmptyBanner extends StatelessWidget {
-  const _EmptyBanner({required this.brandName});
+  const _EmptyBanner({required this.brandName, required this.slogan});
 
   final String brandName;
+  final String slogan;
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +307,7 @@ class _EmptyBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            "$brandName — Made from what's left behind",
+            '$brandName — $slogan',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(

@@ -69,6 +69,7 @@ class _HomeBody extends StatelessWidget {
               child: BannerCarousel(
                 banners: bannerList,
                 lineNameOf: controller.lineName,
+                slogan: controller.slogan.value,
                 onShopLine: controller.selectLine,
               ),
             ),
@@ -166,6 +167,7 @@ class _HomeBody extends StatelessWidget {
             child: _Footer(
               modeLabel: controller.modeLabel,
               siteName: controller.siteName.value,
+              slogan: controller.slogan.value,
             ),
           ),
         ],
@@ -427,10 +429,15 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.modeLabel, required this.siteName});
+  const _Footer({
+    required this.modeLabel,
+    required this.siteName,
+    required this.slogan,
+  });
 
   final String modeLabel;
   final String siteName;
+  final String slogan;
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +445,7 @@ class _Footer extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 26),
       child: Center(
         child: Text(
-          "$siteName · Made from what's left behind · Demo prices in PKR · Data source: $modeLabel",
+          '$siteName · $slogan · Demo prices in PKR · Data source: $modeLabel',
           textAlign: TextAlign.center,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,

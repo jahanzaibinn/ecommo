@@ -90,11 +90,13 @@ class SupabaseReshaBackend implements ReshaBackend {
   @override
   Future<void> updateSettings({
     required String siteName,
+    required String slogan,
     required String logoUrl,
   }) async {
     await _client.from('site_settings').upsert(<String, dynamic>{
       'id': SiteSettingsModel.defaultId,
       'site_name': siteName,
+      'slogan': slogan,
       'logo_url': logoUrl,
     });
   }

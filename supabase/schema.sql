@@ -50,6 +50,7 @@ create table public.banners (
 create table public.site_settings (
   id text primary key,
   site_name text not null default 'Resha',
+  slogan text not null default 'Made from what''s left behind',
   logo_url text not null default '',   -- https URL, asset path or data:image/... from an upload
   updated_at timestamptz not null default now()
 );
@@ -190,10 +191,11 @@ on conflict (id) do update set
   in_stock = excluded.in_stock;
 
 -- 7) Seed: site settings (site name + logo) -----------------
-insert into public.site_settings (id, site_name, logo_url) values
-  ('default', 'Resha', '')
+insert into public.site_settings (id, site_name, slogan, logo_url) values
+  ('default', 'Resha', 'Made from what''s left behind', '')
 on conflict (id) do update set
   site_name = excluded.site_name,
+  slogan = excluded.slogan,
   logo_url = excluded.logo_url;
 
 -- 8) Check ----------------------------------------------------
